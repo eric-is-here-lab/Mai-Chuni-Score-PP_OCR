@@ -15,7 +15,7 @@ Mai Score is a fully static website for searching **maimai International** songs
 - Search-result cards use official cover art as full-card backgrounds
 - Live-camera OCR with continuous scanning and an inline matched-song card
 - Optional screenshot upload to compare OCR engines on the same image
-- Fits the full camera image inside the preview and keeps the wide cyan guide aligned with the OCR capture area
+- Fills the preview with a centered camera crop and scans only the area inside the cyan guide
 - Fully static deployment; no backend, database, or account required
 
 ## Current Dataset
@@ -247,7 +247,7 @@ Pinned model revisions used by the worker:
 - MeikiOCR detector `a9cffa4f60cbf72ddb87edf19c6f98a01cd042e6`, recognizer `a28cf5874dc2438ebb1c86336be26bcec51e3375`
 - RapidOCR PP-OCRv5 detector `d19f569c677b3b883276a901a2cefe1aaf0e36a6`, Japanese recognizer `1c772b3dd782e6ac4e61aba8bfe9683bee3334fc`
 
-The live scanner keeps the selected OCR provider while scanning and disposes it when the scanner closes or the engine changes. The camera fits inside the preview without cropping; the solid cyan scan box covers the center 92% of the actual video width and 20% of its height, allowing room for longer song titles. Its position and OCR crop update together when the camera or display orientation changes.
+The live scanner keeps the selected OCR provider while scanning and disposes it when the scanner closes or the engine changes. The camera image is center-cropped to fill the preview without stretching. The solid cyan guide covers the center 92% of the visible preview width and 20% of its height. Each scan maps the guide back to camera pixels, including after rotation.
 
 ### Text Normalization
 
@@ -339,7 +339,7 @@ Any push to `main` triggers a new GitHub Pages deployment.
 
 The `Refresh song data` GitHub Actions workflow checks both games for updates:
 
-1. Runs daily at 10:00 Hong Kong time (`02:00 UTC`)
+1. Scheduled daily at 10:17 Hong Kong time (`02:17 UTC`)
 2. Downloads the current ArcadeSongs data for maimai and CHUNITHM
 3. Filters to International songs and charts
 4. Regenerates the embedded dataset and standalone JavaScript copy for each game

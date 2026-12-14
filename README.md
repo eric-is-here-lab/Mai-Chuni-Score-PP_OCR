@@ -14,7 +14,7 @@
 - 使用裝置相機連續掃描歌名
 - 上傳截圖並保留圖片，在不同 OCR 引擎之間重新辨識
 - 顯示 OCR 模型載入時間、推論時間、執行後端、信心度與偵測框
-- 將完整相機畫面放入預覽，並讓寬版青色掃描框持續對齊實際 OCR 取樣範圍
+- 相機畫面等比例置中裁切，填滿預覽；OCR 只讀取青色實線框內的區域
 - 不需要後端、資料庫或前端建置工具
 
 ## 網站頁面
@@ -93,7 +93,7 @@ GitHub Pages 不提供自訂 COOP/COEP headers，因此未處於 `crossOriginIso
 
 資料來源：[ArcadeSongs maimai](https://arcade-songs.zetaraku.dev/maimai/) 與 [ArcadeSongs CHUNITHM](https://arcade-songs.zetaraku.dev/chunithm/)。頁面優先使用 `internalLevelValue`，缺少時才回退至 `levelValue`。
 
-`.github/workflows/refresh-data.yml` 每日香港時間 10:00（02:00 UTC）檢查兩款遊戲，只有來源有變更時才提交產生的 HTML 與資料檔案；workflow 也可透過 `workflow_dispatch` 手動執行。
+`.github/workflows/refresh-data.yml` 排定每日香港時間 10:17（02:17 UTC）檢查兩款遊戲，只有來源有變更時才提交產生的 HTML 與資料檔案；workflow 也可透過 `workflow_dispatch` 手動執行。
 
 本機更新資料：
 
