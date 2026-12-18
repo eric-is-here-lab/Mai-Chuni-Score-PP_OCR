@@ -83,6 +83,9 @@ class TesseractProvider {
     onProgress({ stage: 'Loading Tesseract.js module…', progress: null });
     const module = await import('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/+esm');
     this.worker = await module.createWorker('jpn+chi_sim+chi_tra+eng', 1, {
+      langPath: 'https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_fast@4.1.0',
+      gzip: false,
+      cachePath: 'tessdata-fast-4.1.0',
       logger: (message) => onProgress({ stage: message.status, progress: message.progress ?? null }),
     });
     this.loadTimeMs = performance.now() - started;

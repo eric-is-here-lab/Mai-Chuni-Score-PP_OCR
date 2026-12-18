@@ -121,12 +121,67 @@ function chartDetails(c){const n=c.noteCounts||{};const parts=[c.version?"Versio
 function normalizeText(v){return Array.from(String(v||"").toLowerCase()).filter(c=>/[\p{L}\p{N}]/u.test(c)).join("").replace(/ø/g,"o").replace(/æ/g,"ae").replace(/œ/g,"oe").replace(/ß/g,"ss")}
 function levenshtein(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
 function matchSong(text){const q=normalizeText(text);if(q.length<2)return null;let best=null;for(const song of chunithmdata.songs){const title=normalizeText(song.title);let score=0;if(title===q)score=1;else if(title.includes(q))score=.95;else if(title.startsWith(q))score=.9;else{const distance=levenshtein(q,title);const threshold=Math.max(1,Math.floor(title.length*.15));if(distance<=threshold)score=1-distance/Math.max(q.length,title.length)}if(score&&(!best||score>best.score))best={song,score}}return best&&best.score>=.75?best:null}
-let ocrProvider=null,ocrProviderEngine=null,ocrProviderSwitch=Promise.resolve(),ocrRunId=0,selectedImageFile=null,selectedImageUrl=null,lastOcrStats=null,lastOcrLines=[];
+let ocrProvider=null, ocrProviderEngine=null, ocrRunId=0;
+let selectedImageFile=null, selectedImageUrl=null, lastOcrStats=null, lastOcrLines=[];
+let reusedOcr = false;
+let ocrQueue = Promise.resolve();
+let ocrIdleTimer;
+const ocrIdleMs = 5 * 60 * 1000;
+
+function queueOcr(task) {
+  const result = ocrQueue.then(task);
+  ocrQueue = result.then(() => {}, () => {});
+  return result;
+}
+
+function closeOcrSession() {
+  if (els.ocrModal.open) return;
+  ocrRunId++;
+  clearTimeout(ocrIdleTimer);
+  ocrIdleTimer = setTimeout(releaseOcrProvider, ocrIdleMs);
+}
+els.ocrModal.addEventListener("close", closeOcrSession);
+window.addEventListener("pagehide", () => {
+  if (els.ocrModal.open) els.ocrModal.close();
+  clearTimeout(ocrIdleTimer);
+  releaseOcrProvider();
+});
 const ocrEngineSelect=document.getElementById("ocrEngine"),rerunOcrButton=document.getElementById("rerunOcr");
 function showOcrProgress(stage,progress){const result=els.ocrModal.querySelector("#ocrResult"),bar=els.ocrModal.querySelector("#ocrProgress");if(result)result.textContent=stage;if(bar){bar.hidden=progress==null;bar.value=progress==null?0:progress}}
-function renderOcrDiagnostics(){const benchmark=els.ocrModal.querySelector("#ocrBenchmark"),raw=els.ocrModal.querySelector("#ocrLines");if(benchmark&&lastOcrStats)benchmark.textContent=`${lastOcrStats.engine} · model load ${Math.round(lastOcrStats.loadTimeMs)} ms · inference ${Math.round(lastOcrStats.inferenceMs)} ms · ${lastOcrStats.backend}`;if(raw){raw.replaceChildren();for(const line of lastOcrLines){const item=document.createElement("li"),box=line.bbox;item.textContent=`${line.text} · confidence ${Math.round(line.confidence*100)}%${box?` · box (${Math.round(box.x)}, ${Math.round(box.y)}, ${Math.round(box.width)}, ${Math.round(box.height)})`:""}`;raw.append(item)}}}
-function releaseOcrProvider(){const release=async()=>{const active=ocrProvider;ocrProvider=null;ocrProviderEngine=null;if(active)await active.dispose()};ocrProviderSwitch=ocrProviderSwitch.then(release,release);return ocrProviderSwitch}
-async function getOcrProvider(){const engine=ocrEngineSelect.value;if(ocrProvider&&ocrProviderEngine===engine)return ocrProvider;await releaseOcrProvider();showOcrProgress("正在載入 OCR 引擎…",null);const benchmark=els.ocrModal.querySelector("#ocrBenchmark");if(benchmark)benchmark.textContent="正在載入 OCR 引擎模組…";let provider=null;try{const module=await import("./js/ocr-provider.js");provider=module.createOcrProvider(engine);ocrProvider=provider;ocrProviderEngine=engine;if(benchmark)benchmark.textContent="正在初始化 OCR 引擎…";await provider.init(({stage,progress})=>{showOcrProgress(stage,progress);if(benchmark)benchmark.textContent=stage});return provider}catch(error){await releaseOcrProvider();const message=error&&error.message?error.message:String(error);showOcrProgress(`OCR 引擎初始化失敗：${message}`,null);if(benchmark)benchmark.textContent=`引擎初始化失敗：${message}`;throw error}}
+function renderOcrDiagnostics(){const benchmark=els.ocrModal.querySelector("#ocrBenchmark"),raw=els.ocrModal.querySelector("#ocrLines");if(benchmark&&lastOcrStats)benchmark.textContent=`${lastOcrStats.engine} · ${lastOcrStats.reused ? "已重用引擎 · model load 0 ms" : "model load " + Math.round(lastOcrStats.loadTimeMs) + " ms"} · inference ${Math.round(lastOcrStats.inferenceMs)} ms · ${lastOcrStats.backend}`;if(raw){raw.replaceChildren();for(const line of lastOcrLines){const item=document.createElement("li"),box=line.bbox;item.textContent=`${line.text} · confidence ${Math.round(line.confidence*100)}%${box?` · box (${Math.round(box.x)}, ${Math.round(box.y)}, ${Math.round(box.width)}, ${Math.round(box.height)})`:""}`;raw.append(item)}}}
+function releaseOcrProvider() {
+  return queueOcr(async () => {
+    const active = ocrProvider;
+    ocrProvider = null;
+    ocrProviderEngine = null;
+    await active?.dispose();
+  });
+}
+
+async function getOcrProvider() {
+  const engine = ocrEngineSelect.value;
+  if (ocrProviderEngine === engine) return ocrProvider;
+  const report = ({stage, progress}) => {
+    if (!els.ocrModal.open || engine !== ocrEngineSelect.value) return;
+    showOcrProgress(stage, progress);
+    const benchmark = els.ocrModal.querySelector("#ocrBenchmark");
+    if (benchmark && !ocrProvider) benchmark.textContent = stage;
+  };
+  reusedOcr = false;
+  report({stage: "正在載入 OCR 引擎…"});
+  const module = await import("./js/ocr-provider.js");
+  const provider = module.createOcrProvider(engine);
+  try {
+    await provider.init(report);
+  } catch (error) {
+    report({stage: "引擎初始化失敗：" + error.message});
+    await provider.dispose();
+    throw error;
+  }
+  ocrProvider = provider;
+  ocrProviderEngine = engine;
+  return provider;
+}
 function* uploadTitleCrops(image) {
   const regions = [{top:.22,inset:.06,height:.38},{top:.3,inset:.1,height:.3}];
   for (const region of regions) {
@@ -153,12 +208,18 @@ function captureScanArea(video, frame, canvas) {
     (guide.left - videoLeft) / scale, (guide.top - videoTop) / scale, width, height,
     0, 0, canvas.width, canvas.height);
 }
-async function runRecognition(images, runId=null) {
+function runRecognition(images, runId) {
+  return queueOcr(() => recognizeCrops(images, runId));
+}
+
+async function recognizeCrops(images, runId) {
+  if (runId !== ocrRunId || !els.ocrModal.open) return [];
   const provider = await getOcrProvider();
   const matches = [];
   let inferenceMs=0;
   const detectedLines=[];
   for (const image of images) {
+    if (runId !== ocrRunId || !els.ocrModal.open) return [];
     const out=await provider.recognize(image);
     inferenceMs+=out.inferenceMs;
     detectedLines.push(...out.lines);
@@ -170,26 +231,80 @@ async function runRecognition(images, runId=null) {
     }
     if (matches.length && matches[0].score >= .95) break;
   }
-  if(runId==null||runId===ocrRunId){lastOcrLines=detectedLines;lastOcrStats={engine:ocrEngineSelect.selectedOptions[0].textContent,loadTimeMs:provider.loadTimeMs,inferenceMs,backend:provider.backend};renderOcrDiagnostics()}
+  if(runId===ocrRunId){lastOcrLines=detectedLines;lastOcrStats={engine:ocrEngineSelect.selectedOptions[0].textContent,reused:reusedOcr,loadTimeMs:provider.loadTimeMs,inferenceMs,backend:provider.backend};renderOcrDiagnostics()}
   matches.sort((first, second) => second.score - first.score);
   return matches.slice(0, 5);
 }
 function renderCandidates(matches){const modal=els.ocrModal;for(const old of modal.querySelectorAll(".ocr-candidates"))old.remove();const list=document.createElement("div");list.className="ocr-candidates";for(const match of matches){const button=document.createElement("button");button.type="button";button.className="ocr-candidate";button.innerHTML="<img alt=''><span></span>";button.querySelector("img").src="https://dp4p6x0xfi5o9.cloudfront.net/chunithm/img/cover/"+match.song.imageName;button.querySelector("span").textContent=match.song.title+"（"+Math.round(match.score*100)+"%）";button.onclick=()=>openModal(match.song);list.append(button)}modal.append(list);if(!modal.open)modal.showModal()}
 function setSelectedImage(file){selectedImageFile=file;rerunOcrButton.disabled=!file;if(selectedImageUrl)URL.revokeObjectURL(selectedImageUrl);selectedImageUrl=URL.createObjectURL(file)}
-function bindModalEngineControls(onRerun){const selector=els.ocrModal.querySelector("#ocrEngineModal"),button=els.ocrModal.querySelector("#rerunOcrModal");if(!selector)return;selector.value=ocrEngineSelect.value;selector.onchange=async()=>{ocrRunId++;ocrEngineSelect.value=selector.value;await releaseOcrProvider();if(button)button.disabled=!selectedImageFile;if(selectedImageFile&&els.ocrModal.open)onRerun(selectedImageFile)};if(button)button.onclick=()=>{if(selectedImageFile)onRerun(selectedImageFile)}}
+function bindModalEngineControls(onRerun) {
+  const modal = els.ocrModal;
+  const selector = modal.querySelector("#ocrEngineModal");
+  const button = modal.querySelector("#rerunOcrModal");
+  selector.value = ocrEngineSelect.value;
+  selector.onchange = () => {
+    ocrRunId++;
+    ocrEngineSelect.value = selector.value;
+    releaseOcrProvider();
+    if (button && selectedImageFile) onRerun(selectedImageFile);
+  };
+  if (button) button.onclick = () => onRerun(selectedImageFile);
+}
 function cameraErrorMessage(error){if(!window.isSecureContext)return"相機需要 HTTPS 或 localhost；目前頁面不是安全來源。你也可以改用圖片上傳。";if(error&&error.name==="NotAllowedError")return"相機權限被拒絕，請在瀏覽器設定中允許此網站使用相機。";if(error&&error.name==="NotFoundError")return"找不到可用相機，請確認裝置已連接。";return"此瀏覽器不支援相機 API，請改用最新版 Safari／Chrome，或使用圖片上傳。"}
 function requestCameraStream(){const constraints={video:{facingMode:"environment",width:{ideal:960},height:{ideal:540}}};const nav=globalThis.navigator||{};const devices=nav.mediaDevices;if(devices&&typeof devices.getUserMedia==="function")return devices.getUserMedia.call(devices,constraints);const legacy=nav.getUserMedia||nav.webkitGetUserMedia||nav.mozGetUserMedia;if(typeof legacy==="function")return new Promise((resolve,reject)=>legacy.call(nav,constraints,resolve,reject));return Promise.reject(new Error(cameraErrorMessage()))}
-async function recognizeImage(file){const runId=++ocrRunId;setSelectedImage(file);const modal=els.ocrModal;modal.innerHTML="<img id='ocrPreview' class='ocr-preview' alt=''><p class='ocr-result' id='ocrResult'>辨識中…</p><div class='ocr-tools'><div class='ocr-engine'><label for='ocrEngineModal'>比較 OCR 引擎</label><select id='ocrEngineModal'><option value='ppocr-v6-small'>PP-OCRv6 Small · 多語言</option><option value='meikiocr'>MeikiOCR · 日文</option><option value='rapidocr'>RapidOCR · 日文</option><option value='tesseract'>Tesseract.js · legacy/baseline</option></select></div><button id='rerunOcrModal' class='ocr-button ocr-secondary ocr-rerun' type='button'>重新辨識目前圖片</button></div><progress id='ocrProgress' class='ocr-progress' max='1' value='0' hidden></progress><section class='ocr-comparison'><p class='ocr-benchmark' id='ocrBenchmark'>準備引擎…</p><details><summary>原始辨識行與信心度／座標</summary><ul id='ocrLines' class='ocr-lines'></ul></details></section>";const preview=modal.querySelector("#ocrPreview");preview.src=selectedImageUrl;if(!modal.open)modal.showModal();bindModalEngineControls(recognizeImage);try{const image=await createImageBitmap(file);let matches;try{matches=await runRecognition(uploadTitleCrops(image),runId)}finally{image.close()}if(runId!==ocrRunId)return;if(matches.length)renderCandidates(matches);else modal.querySelector("#ocrResult").textContent="未能辨識出符合的歌曲，請嘗試更清楚的圖片。"}catch(error){if(runId!==ocrRunId)return;const result=modal.querySelector("#ocrResult");result.textContent=error.message;result.classList.add("ocr-error")}}
-async function scanTitle(){const modal=els.ocrModal;modal.innerHTML="<div class='scanner'><video autoplay playsinline muted></video><div class='scan-frame' aria-hidden='true'></div></div><div class='ocr-actions'><button id='scanClose' class='close' type='button'>關閉</button></div><div class='ocr-tools'><div class='ocr-engine'><label for='ocrEngineModal'>OCR 引擎</label><select id='ocrEngineModal'><option value='ppocr-v6-small'>PP-OCRv6 Small · 多語言</option><option value='meikiocr'>MeikiOCR · 日文</option><option value='rapidocr'>RapidOCR · 日文</option><option value='tesseract'>Tesseract.js · legacy/baseline</option></select></div></div><div class='ocr-status'><span class='ocr-dot'></span><span id='ocrResult'>請將完整歌名對準框內</span></div><progress id='ocrProgress' class='ocr-progress' max='1' value='0' hidden></progress><section class='ocr-comparison'><p class='ocr-benchmark' id='ocrBenchmark'>準備引擎…</p><details><summary>原始辨識行與信心度／座標</summary><ul id='ocrLines' class='ocr-lines'></ul></details></section><div id='liveResult'></div>";modal.showModal();bindModalEngineControls(()=>{});const video=modal.querySelector("video"),result=modal.querySelector("#ocrResult"),live=modal.querySelector("#liveResult");
+async function recognizeImage(file){
+  clearTimeout(ocrIdleTimer);
+  reusedOcr = ocrProviderEngine === ocrEngineSelect.value;
+  const runId=++ocrRunId;setSelectedImage(file);const modal=els.ocrModal;modal.innerHTML="<img id='ocrPreview' class='ocr-preview' alt=''><p class='ocr-result' id='ocrResult'>辨識中…</p><div class='ocr-tools'><div class='ocr-engine'><label for='ocrEngineModal'>比較 OCR 引擎</label><select id='ocrEngineModal'><option value='ppocr-v6-small'>PP-OCRv6 Small · 多語言</option><option value='meikiocr'>MeikiOCR · 日文</option><option value='rapidocr'>RapidOCR · 日文</option><option value='tesseract'>Tesseract.js · legacy/baseline</option></select></div><button id='rerunOcrModal' class='ocr-button ocr-secondary ocr-rerun' type='button'>重新辨識目前圖片</button></div><progress id='ocrProgress' class='ocr-progress' max='1' value='0' hidden></progress><section class='ocr-comparison'><p class='ocr-benchmark' id='ocrBenchmark'>準備引擎…</p><details><summary>原始辨識行與信心度／座標</summary><ul id='ocrLines' class='ocr-lines'></ul></details></section>";const preview=modal.querySelector("#ocrPreview");preview.src=selectedImageUrl;if(!modal.open)modal.showModal();bindModalEngineControls(recognizeImage);try{const image=await createImageBitmap(file);let matches;try{matches=await runRecognition(uploadTitleCrops(image),runId)}finally{image.close()}if(runId!==ocrRunId)return;if(matches.length)renderCandidates(matches);else modal.querySelector("#ocrResult").textContent="未能辨識出符合的歌曲，請嘗試更清楚的圖片。"}catch(error){if(runId!==ocrRunId)return;const result=modal.querySelector("#ocrResult");result.textContent=error.message;result.classList.add("ocr-error")}}
+async function scanTitle(){
+  clearTimeout(ocrIdleTimer);
+  reusedOcr = ocrProviderEngine === ocrEngineSelect.value;
+  ocrRunId++;
+  const modal=els.ocrModal;modal.innerHTML="<div class='scanner'><video autoplay playsinline muted></video><div class='scan-frame' aria-hidden='true'></div></div><div class='ocr-actions'><button id='scanClose' class='close' type='button'>關閉</button></div><div class='ocr-tools'><div class='ocr-engine'><label for='ocrEngineModal'>OCR 引擎</label><select id='ocrEngineModal'><option value='ppocr-v6-small'>PP-OCRv6 Small · 多語言</option><option value='meikiocr'>MeikiOCR · 日文</option><option value='rapidocr'>RapidOCR · 日文</option><option value='tesseract'>Tesseract.js · legacy/baseline</option></select></div></div><div class='ocr-status'><span class='ocr-dot'></span><span id='ocrResult'>請將完整歌名對準框內</span></div><progress id='ocrProgress' class='ocr-progress' max='1' value='0' hidden></progress><section class='ocr-comparison'><p class='ocr-benchmark' id='ocrBenchmark'>準備引擎…</p><details><summary>原始辨識行與信心度／座標</summary><ul id='ocrLines' class='ocr-lines'></ul></details></section><div id='liveResult'></div>";modal.showModal();bindModalEngineControls(()=>{});const video=modal.querySelector("video"),result=modal.querySelector("#ocrResult"),live=modal.querySelector("#liveResult");
 const frame = modal.querySelector(".scan-frame");
 const canvas = document.createElement("canvas");
-let stream,scanning=true,busy=false,lastSong=null;try{stream=await requestCameraStream();video.srcObject=stream;await video.play()}catch(e){scanning=false;result.textContent="無法開啟相機："+(e&&e.message||cameraErrorMessage(e));modal.querySelector("#scanClose").onclick=()=>modal.close();return}
+let stream, scanning = true, busy = false, lastSong = null;
+function stop() {
+  scanning = false;
+  stream?.getTracks().forEach(track => track.stop());
+  video.srcObject = null;
+}
+modal.querySelector("#scanClose").onclick = () => {
+  stop();
+  modal.close();
+};
+modal.addEventListener("close", stop, {once:true});
+const openingId = ocrRunId;
+const startup = queueOcr(getOcrProvider).then(() => null, error => error);
+try {
+  stream = await requestCameraStream();
+  if (!scanning || !modal.open) return stop();
+  video.srcObject = stream;
+  await video.play();
+} catch (error) {
+  stop();
+  result.textContent = "無法開啟相機：" + (error.message || cameraErrorMessage(error));
+  return;
+}
+const startupError = await startup;
+if (!scanning || !modal.open) return;
+if (startupError && openingId === ocrRunId) {
+  result.textContent = "引擎初始化失敗：" + startupError.message;
+  modal.querySelector("#ocrBenchmark").textContent = result.textContent;
+  modal.querySelector("#ocrEngineModal").addEventListener("change", () => requestAnimationFrame(scanFrame), {once:true});
+  return;
+}
 async function scanFrame(){if(!scanning)return;if(busy){requestAnimationFrame(scanFrame);return}busy=true;try{if(video.readyState>=2){
   captureScanArea(video, frame, canvas);
-  const matches = await runRecognition([canvas]);
+  const runId = ocrRunId;
+  const matches = await runRecognition([canvas], runId);
+  if (!scanning || !modal.open) return;
+  if (runId !== ocrRunId) return requestAnimationFrame(scanFrame);
   if(matches.length){const match=matches[0];result.textContent="符合："+match.song.title+"（"+Math.round(match.score*100)+"%）";if(match.song!==lastSong){lastSong=match.song;live.innerHTML="<button class='ocr-live-card' type='button'><img class='card-cover' alt=''><h3></h3><p></p><p></p><div class='ocr-levels'></div></button>";const card=live.querySelector("button");card.querySelector("img").src="https://dp4p6x0xfi5o9.cloudfront.net/chunithm/img/cover/"+match.song.imageName;card.querySelector("h3").textContent=match.song.title;card.querySelectorAll("p")[0].textContent=match.song.artist||"Unknown artist";card.querySelectorAll("p")[1].textContent=match.song.category+" · "+match.song.version;const groups=[["STANDARD","std"],["WORLD'S END","we"]];const levels=card.querySelector(".ocr-levels");for(const[label,type]of groups){const charts=match.song.sheets.filter(c=>c.type===type);if(!charts.length)continue;const row=document.createElement("div");row.className="ocr-level-row "+type;const typeLabel=document.createElement("span");typeLabel.className="ocr-level-label";typeLabel.textContent=label;row.append(typeLabel);for(const chart of charts){const value=document.createElement("span");value.textContent=diffNames[chart.difficulty]+" "+displayLevel(chart);row.append(value)}levels.append(row)}card.onclick=()=>openModal(match.song)}}else{result.textContent="請將完整歌名對準框內"}}else{result.textContent="相機啟動中…"}}catch(e){result.textContent="辨識中，請調整畫面…"}finally{busy=false}requestAnimationFrame(scanFrame)}
-requestAnimationFrame(scanFrame);function stop(){scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());releaseOcrProvider()}modal.querySelector("#scanClose").onclick=()=>{stop();modal.close()};modal.addEventListener("close",stop,{once:true})}
-els.ocrButton.onclick=scanTitle;els.uploadButton.onclick=()=>els.imageInput.click();els.imageInput.onchange=e=>{if(e.target.files[0])recognizeImage(e.target.files[0])};rerunOcrButton.onclick=()=>{if(selectedImageFile)recognizeImage(selectedImageFile)};ocrEngineSelect.onchange=async()=>{ocrRunId++;await releaseOcrProvider();if(selectedImageFile)rerunOcrButton.disabled=false};els.ocrModal.addEventListener("close",()=>{ocrRunId++;releaseOcrProvider()});
+requestAnimationFrame(scanFrame);
+}
+
+els.ocrButton.onclick=scanTitle;els.uploadButton.onclick=()=>els.imageInput.click();els.imageInput.onchange=e=>{if(e.target.files[0])recognizeImage(e.target.files[0])};rerunOcrButton.onclick=()=>{if(selectedImageFile)recognizeImage(selectedImageFile)};ocrEngineSelect.onchange=async()=>{ocrRunId++;await releaseOcrProvider();if(selectedImageFile)rerunOcrButton.disabled=false};
 
 const searchRow=document.querySelector("#searchPanel .search-row"),quickSearch=document.getElementById("quickSearch"),quickSearchInput=document.getElementById("quickSearchInput");let searchRowAbove=false;
 function updateQuickSearch(){const visible=searchRowAbove||document.activeElement===quickSearchInput;quickSearch.classList.toggle("is-visible",visible);quickSearch.toggleAttribute("inert",!visible);quickSearch.setAttribute("aria-hidden",String(!visible))}

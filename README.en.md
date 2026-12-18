@@ -247,7 +247,7 @@ Pinned model revisions used by the worker:
 - MeikiOCR detector `a9cffa4f60cbf72ddb87edf19c6f98a01cd042e6`, recognizer `a28cf5874dc2438ebb1c86336be26bcec51e3375`
 - RapidOCR PP-OCRv5 detector `d19f569c677b3b883276a901a2cefe1aaf0e36a6`, Japanese recognizer `1c772b3dd782e6ac4e61aba8bfe9683bee3334fc`
 
-The live scanner keeps the selected OCR provider while scanning and disposes it when the scanner closes or the engine changes. The camera image is center-cropped to fill the preview without stretching. The solid cyan guide covers the center 92% of the visible preview width and 20% of its height. Each scan maps the guide back to camera pixels, including after rotation.
+Closing the scanner stops the camera immediately. The page keeps the selected engine ready for five minutes after closing the camera or upload dialog. Switching engines releases the previous one. The camera image is center-cropped to fill the preview without stretching. The solid cyan guide covers the center 92% of the visible preview width and 20% of its height. Each scan maps the guide back to camera pixels, including after rotation.
 
 ### Text Normalization
 

@@ -77,15 +77,15 @@ async function initialize({ engine, id }) {
 
 async function initializePaddle(engine) {
   const config = MODEL_CONFIG[engine];
-  const [det, rec, yaml] = await Promise.all([
+  const [det, rec, yaml, { PaddleOcrService }] = await Promise.all([
     download(config.det, `${engine} detector`),
     download(config.rec, `${engine} recognizer`),
     download(config.yaml, `${engine} dictionary config`),
+    import('https://esm.sh/ppu-paddle-ocr@6.8.0/web?bundle&target=es2022&deps=onnxruntime-web@1.24.3'),
   ]);
   const characters = parseCharacterDictionary(new TextDecoder().decode(yaml));
   if (!characters.length) throw new Error('Recognizer dictionary is missing from inference.yml');
   self.postMessage({ cmd: 'progress', stage: 'Preparing multilingual OCR engine', progress: null });
-  const { PaddleOcrService } = await import('https://esm.sh/ppu-paddle-ocr@6.8.0/web?bundle&target=es2022&deps=onnxruntime-web@1.24.3');
   const paddle = new PaddleOcrService({
     model: { detection: det, recognition: rec, charactersDictionary: new TextEncoder().encode(`${characters.join('\n')}\n `).buffer },
     processing: { engine: 'canvas-native' },
@@ -101,8 +101,8 @@ async function initializePaddle(engine) {
 }
 
 async function initializeMeiki() {
-  const ort = await getOrt();
-  const [detBytes, recBytes] = await Promise.all([
+  const [ort, detBytes, recBytes] = await Promise.all([
+    getOrt(),
     download(MEIKI_DET_URL, 'MeikiOCR text detector'),
     download(MEIKI_REC_URL, 'MeikiOCR recognizer'),
   ]);

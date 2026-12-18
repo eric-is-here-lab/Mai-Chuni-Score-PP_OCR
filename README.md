@@ -71,6 +71,7 @@
 - 權重只在首次選擇相應引擎時下載，不提交至 Git 或 Git LFS
 - PP-OCRv6 與 RapidOCR 會從各自 `inference.yml` 讀取字符字典；MeikiOCR 直接輸出 Unicode 字碼，不需要字典
 - 模型與 YAML 透過瀏覽器 Cache API 快取；切換回已下載的引擎時可重用
+- 關閉掃描器時會立即停止相機。關閉掃描或上傳視窗後，同一頁面會保留引擎五分鐘，方便再次辨識
 - 切換引擎前會銷毀舊 provider、Worker 與 ONNX session
 
 目前模型使用固定 Hugging Face revision：
