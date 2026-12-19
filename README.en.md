@@ -1,10 +1,22 @@
 # Mai Chuni Score
 
-[繁體中文](README.md) · [English](README.en.md)
+[繁體中文](README.md) · [English](README.en.md) · [Changelog](CHANGELOG.md)
 
-Mai Score is a fully static website for searching **maimai International** songs and exact chart constants. It also supports continuous live-camera OCR for recognizing song titles.
+Search songs, charts and exact chart constants for **maimai International** and **CHUNITHM International**. Scan a title with your camera or compare four OCR engines on the same screenshot.
 
-**Live site:** <https://eric-is-here.github.io/Mai-Score/>
+[maimai test site](https://ocr.ericishere.qzz.io/) · [CHUNITHM test site](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub repository](https://github.com/eric-is-here-lab/Mai-Chuni-Score-PP_OCR)
+
+## v1.0.1 · OCR details panel fix
+
+The raw OCR panel shows when recognition is pending, finds no text or fails. Detected lines show confidence and coordinates even when no song matches.
+
+## v1.0.0 · Faster repeat scans
+
+Closing the scanner stops the camera immediately. Reopen the camera or upload an image on the same page within five minutes to reuse the loaded engine. The benchmark shows **已重用引擎 · model load 0 ms** and reports inference time separately.
+
+- The camera and OCR engine start together. ONNX engines load the runtime and model files in parallel.
+- Tesseract uses `tessdata_fast` 4.1.0 for Japanese, Simplified Chinese, Traditional Chinese and English. The faster models can affect recognition accuracy.
+- Switching engines, leaving the page or keeping the dialog closed for five minutes releases the engine. The next scan initializes it again.
 
 ## Features
 
@@ -18,42 +30,21 @@ Mai Score is a fully static website for searching **maimai International** songs
 - Fills the preview with a centered camera crop and scans only the area inside the cyan guide
 - Fully static deployment; no backend, database, or account required
 
-## Current Dataset
+## Song data
 
-- Source: [ArcadeSongs maimai](https://arcade-songs.zetaraku.dev/maimai/)
-- Region: International
-- Dataset update time in Hong Kong time: `2026-10-09 09:57:42` (`Asia/Hong_Kong`)
-- Songs: `1,491`
-- Charts: `6,128`
-- Genres: `7`
-- Versions: `28`
-- Distinct exact constants: `87`, from `1.0` to `15.0`
-
-Genres are kept in their official English/Japanese form:
-
-- `maimai`
-- `POPS＆アニメ`
-- `ゲーム＆バラエティ`
-- `niconico＆ボーカロイド`
-- `東方Project`
-- `オンゲキ＆CHUNITHM`
-- `宴会場`
+Each game page shows its source update time in Hong Kong time. The refresh workflow keeps International charts from [ArcadeSongs maimai](https://arcade-songs.zetaraku.dev/maimai/) and [ArcadeSongs CHUNITHM](https://arcade-songs.zetaraku.dev/chunithm/). Song data updates independently of the app version.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | Complete single-file application: HTML, CSS, JavaScript, and embedded dataset |
-| `ocr-provider.js` | OCR provider lifecycle and normalized engine-independent line results |
-| `ocr-worker.js` | PP-OCR ONNX inference worker and lazy model/config cache |
-| `maidata.js` | Standalone JavaScript dataset used as the source for the embedded data |
-| `.scripts/refresh-data.mjs` | Downloads and regenerates the ArcadeSongs maimai and CHUNITHM datasets |
-| `.scripts/verify-refresh.mjs` | Validates both generated datasets and their embedded HTML copies |
-| `.github/workflows/refresh-data.yml` | Scheduled GitHub Actions workflow for automatic dataset updates |
-| `README.md` | Primary Traditional Chinese technical and usage documentation |
-| `README.en.md` | English technical and usage documentation |
-
-The deployed site only requires `index.html`. `maidata.js` remains in the repository as a convenient, reusable copy of the dataset.
+| `index.html` and `chunithm.html` | Game pages with embedded International song data |
+| `maidata.js` and `chunithmdata.js` | Standalone copies of the song data |
+| `js/ocr-provider.js` | Engine lifecycle and common recognition results |
+| `js/ocr-worker.js` | ONNX inference, model downloads and caching |
+| `.scripts/refresh-data.mjs` | Regenerates both datasets |
+| `.scripts/verify-complete.mjs` | Validates data, scripts, OCR assets and scan geometry |
+| `.github/workflows/refresh-data.yml` | Schedules updates and supports manual refreshes |
 
 ## Architecture
 
@@ -210,7 +201,7 @@ The scanner:
 7. Shows Standard chart levels first and DX chart levels beneath them
 8. Automatically updates when another song is recognized
 9. Keeps the last recognized result card until a different song is recognized
-10. Closes with the centered **關閉** button
+10. Stops the camera when you press **關閉**
 
 ### Image Upload Mode
 
@@ -231,15 +222,13 @@ The OCR engine selector is available on both maimai and CHUNITHM pages. For A/B 
 - `ppocr-v6-small` — PP-OCRv6 Small, multilingual default (Japanese, Chinese, and English)
 - `meikiocr` — MeikiOCR text detection and per-character recognition trained on Japanese game screens (horizontal text only)
 - `rapidocr` — RapidOCR inference flow using a PP-OCRv5 detector and PP-OCRv3 Japanese recognizer
-- `tesseract` — Tesseract.js `jpn+eng`, legacy/baseline
+- `tesseract` — Tesseract.js multilingual baseline using [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0)
 
-ONNX inference runs in `ocr-worker.js`. PP-OCR and RapidOCR use `ppu-paddle-ocr/web`; MeikiOCR uses `onnxruntime-web` directly, ported from the reference Python pipeline. Model weights are downloaded lazily and cached in the browser Cache API; they are not committed to Git. PP-OCR dictionaries are loaded from each model's matching `inference.yml`; MeikiOCR outputs Unicode code points and needs no dictionary. Switching engines disposes the active worker and sessions.
+The comparison panel shows model loading time, inference time and the active backend. Expand **原始辨識行與信心度／座標** to inspect recognized lines, confidence scores and bounding boxes.
 
-MeikiOCR and RapidOCR use Japanese recognizers in this setup and are not general Japanese/Chinese/English models. PP-OCRv6 Small and Tesseract remain multilingual choices. RapidOCR uses a PP-OCRv5 ONNX-converted detector and PP-OCRv3 Japanese recognition model.
+The ONNX worker downloads model files on demand and caches them through the browser Cache API. PP-OCRv6 and RapidOCR use `ppu-paddle-ocr/web` with WASM and load each recognizer’s dictionary from its own `inference.yml`. MeikiOCR outputs Unicode code points directly and tries WebGPU before falling back to WASM. Tesseract.js caches its language files separately.
 
-Model artifacts are not committed to the repository. Downloaded model/config files are cached with the browser Cache API. PP-OCR needs an internet connection when a model is first downloaded; subsequent inference can use the cached weights. The screenshot comparison view retains the selected image and lets you switch engines and re-run OCR without uploading it again. Results show model-load time, per-image inference time, the active WASM backend, and an expandable list of recognized lines with confidence and bounding boxes. Tesseract.js remains available as the existing legacy/baseline option.
-
-GitHub Pages does not provide COOP/COEP headers, so the ONNX worker sets WASM to one thread when cross-origin isolation is unavailable and uses CDN-relative runtime assets; application workers and modules use paths relative to the current page, which works under a project subpath. The implementation currently selects WASM even when WebGPU is available to keep behavior consistent across Pages deployments and browsers.
+Worker and module URLs resolve relative to the page so project subpaths work on GitHub Pages. The MeikiOCR runtime uses one WASM thread when the page lacks cross-origin isolation.
 
 Pinned model revisions used by the worker:
 
@@ -247,7 +236,7 @@ Pinned model revisions used by the worker:
 - MeikiOCR detector `a9cffa4f60cbf72ddb87edf19c6f98a01cd042e6`, recognizer `a28cf5874dc2438ebb1c86336be26bcec51e3375`
 - RapidOCR PP-OCRv5 detector `d19f569c677b3b883276a901a2cefe1aaf0e36a6`, Japanese recognizer `1c772b3dd782e6ac4e61aba8bfe9683bee3334fc`
 
-Closing the scanner stops the camera immediately. The page keeps the selected engine ready for five minutes after closing the camera or upload dialog. Switching engines releases the previous one. The camera image is center-cropped to fill the preview without stretching. The solid cyan guide covers the center 92% of the visible preview width and 20% of its height. Each scan maps the guide back to camera pixels, including after rotation.
+The camera image is center-cropped to fill the preview without stretching. The solid cyan guide covers the center 92% of the visible preview width and 20% of its height. Each scan maps the guide back to camera pixels, including after rotation.
 
 ### Text Normalization
 
@@ -285,7 +274,7 @@ For image upload mode, the top five accepted candidates are shown. Live mode use
 
 ## Browser Requirements
 
-Mai Score requires a modern browser supporting:
+Mai Chuni Score requires a modern browser supporting the following features.
 
 - ES2017+
 - `dialog`
@@ -294,7 +283,7 @@ Mai Score requires a modern browser supporting:
 - `MediaDevices.getUserMedia`
 - `AsyncFunction`
 - `Worker`, `OffscreenCanvas`, and `createImageBitmap` for PP-OCR
-- `Cache` API for persistent model caching (without it, models are fetched again)
+- Cache API for ONNX model downloads and persistent storage
 
 Camera OCR additionally requires:
 
@@ -310,30 +299,11 @@ The site remains static and requires no build step. Serve it from localhost or H
 python -m http.server 8000
 ```
 
-Then open either game page:
-
-```text
-http://localhost:8000
-```
-
-Run `node .scripts/verify-complete.mjs` to check embedded datasets, inline app syntax, OCR assets, and the game switch links.
+Open [maimai](http://localhost:8000/index.html) or [CHUNITHM](http://localhost:8000/chunithm.html). Run `node .scripts/verify-complete.mjs` to check both pages and datasets.
 
 ## GitHub Pages Deployment
 
-The site is deployed at:
-
-```text
-https://eric-is-here.github.io/Mai-Score/
-```
-
-Current Pages configuration:
-
-- Repository: `eric-is-here/Mai-Score`
-- Branch: `main`
-- Source path: `/ (root)`
-- Published files: `index.html`, `chunithm.html`, `ocr-provider.js`, and `ocr-worker.js` (plus the existing data and documentation files)
-
-Any push to `main` triggers a new GitHub Pages deployment.
+Publish the repository root from `main`. Include both HTML pages, both data files and the `js/` directory. The test site uses [ocr.ericishere.qzz.io](https://ocr.ericishere.qzz.io/).
 
 ## Automatic Data Refresh
 
@@ -362,14 +332,14 @@ node .scripts/verify-refresh.mjs
 
 - OCR accuracy depends on lighting, camera focus, font, and screen glare.
 - Song covers require internet access and availability of the ArcadeSongs CDN.
-- First use of an OCR model downloads ONNX weights; browser cache speeds up later use.
+- First use requires a network connection for the runtime and selected model files.
 - PP-OCR currently uses single-threaded WASM on GitHub Pages. Performance depends on the device and screenshot size.
 - The dataset refreshes automatically once per day through the scheduled GitHub Actions workflow.
 - Some official source data may include null chart versions or note counts.
 
 ## Data and Attribution
 
-- Song, chart, cover, and constant data: [ArcadeSongs maimai](https://arcade-songs.zetaraku.dev/maimai/)
+- Song, chart, cover and constant data from [ArcadeSongs maimai](https://arcade-songs.zetaraku.dev/maimai/) and [ArcadeSongs CHUNITHM](https://arcade-songs.zetaraku.dev/chunithm/)
 - OCR runtime: [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) and optional [Tesseract.js](https://tesseract.projectnaptha.com/)
 - PP-OCRv6 Small detector and recognizer: [detector](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx) · [recognizer](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx)
 - MeikiOCR (Apache-2.0): [source](https://github.com/rtr46/meikiocr) · [detector](https://huggingface.co/rtr46/meiki.text.detect.v0) · [recognizer](https://huggingface.co/rtr46/meiki.txt.recognition.v0)

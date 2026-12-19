@@ -1,10 +1,22 @@
 # Mai Chuni Score
 
-[繁體中文](README.md) · [English](README.en.md)
+[繁體中文](README.md) · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
-這是一個以瀏覽器執行的靜態網站，用來搜尋 **maimai 國際版**與 **CHUNITHM 國際版**歌曲、譜面與精確定數。網站也提供相機掃描及圖片上傳 OCR，方便從遊戲截圖尋找歌曲。
+搜尋 **maimai 國際版**與 **CHUNITHM 國際版**的歌曲、譜面及精確定數。可用相機掃描歌名，或上傳同一張截圖比較四款 OCR 引擎。
 
-儲存庫：<https://github.com/eric-is-here-org/Mai-Chuni-Score-PP_OCR>
+[maimai 測試站](https://ocr.ericishere.qzz.io/) · [CHUNITHM 測試站](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub 儲存庫](https://github.com/eric-is-here-lab/Mai-Chuni-Score-PP_OCR)
+
+## v1.0.1 · 原始辨識行顯示修正
+
+展開「原始辨識行與信心度／座標」時，面板會顯示等待狀態、未偵測到文字的提示或錯誤原因。偵測到文字後，即使沒有符合的歌曲，也能查看原文、信心度與座標。
+
+## v1.0.0 · 加快再次辨識
+
+關閉掃描器後，相機會立即停止。五分鐘內在同一頁面再次開啟相機或上傳圖片，即可重用已載入的引擎。當效能欄顯示「已重用引擎 · model load 0 ms」，推論時間仍會另外計算。
+
+- 首次掃描時，相機和 OCR 同時啟動。ONNX 引擎會並行載入模型與執行環境。
+- Tesseract 改用 `tessdata_fast` 4.1.0，支援日文、簡體中文、繁體中文及英文。快速模型可能影響辨識準確度。
+- 切換引擎、離開頁面或關閉辨識視窗滿五分鐘後，下一次使用時需要重新初始化。
 
 ## 功能
 
@@ -71,7 +83,6 @@
 - 權重只在首次選擇相應引擎時下載，不提交至 Git 或 Git LFS
 - PP-OCRv6 與 RapidOCR 會從各自 `inference.yml` 讀取字符字典；MeikiOCR 直接輸出 Unicode 字碼，不需要字典
 - 模型與 YAML 透過瀏覽器 Cache API 快取；切換回已下載的引擎時可重用
-- 關閉掃描器時會立即停止相機。關閉掃描或上傳視窗後，同一頁面會保留引擎五分鐘，方便再次辨識
 - 切換引擎前會銷毀舊 provider、Worker 與 ONNX session
 
 目前模型使用固定 Hugging Face revision：
@@ -142,7 +153,7 @@ js/ocr-worker.js
 ## 已知限制
 
 - OCR 準確度受字體、解析度、反光、對焦及裁切範圍影響
-- 各 OCR 引擎首次使用需要下載其模型，之後依瀏覽器 Cache API 狀態重用
+- 首次使用時需要下載模型。ONNX 模型存入 Cache API，Tesseract 語言檔由 Tesseract.js 另行快取
 - GitHub Pages 預設使用單執行緒 WASM，速度取決於裝置與圖片大小
 - 封面圖與模型需要網路連線，且依賴第三方 CDN 可用性
 - 相機模式需要 HTTPS 或 localhost、相機權限及可用鏡頭
