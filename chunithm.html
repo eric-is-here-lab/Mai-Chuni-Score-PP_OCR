@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chunithm Score · CHUNITHM 國際版譜面搜尋</title>
+<title>Chunithm Score (Beta) · CHUNITHM 國際版譜面搜尋</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#06070b;color:#f4f5f9;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
 .container{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:28px 0 70px}
 h1{margin:0;font-size:36px;background:linear-gradient(100deg,#fde047,#f3a607,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent}
 .subtitle{margin:5px 0 0;color:#a3a9be}.meta{color:#a3a9be;font-size:13px}
 header{position:relative;padding-right:132px}
+.container > header h1::after{content:" (Beta)"}
 .game-switch{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:10;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border:1px solid rgba(243,166,7,.45);border-radius:999px;background:rgba(12,16,32,.94);color:#fbd38d;font:inherit;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer;box-shadow:0 8px 24px #0008}
 .game-switch:hover{background:rgba(243,166,7,.22);color:#fff}
 @media(max-width:560px){header{padding-right:112px}.game-switch{height:34px;padding:0 11px;font-size:12px}}
