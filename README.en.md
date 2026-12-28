@@ -6,6 +6,10 @@ Search songs, charts and exact chart constants for **maimai International** and 
 
 [maimai test site](https://ocr.ericishere.qzz.io/) · [CHUNITHM test site](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub repository](https://github.com/eric-is-here-lab/Mai-Chuni-Score-PP_OCR)
 
+## v1.0.2 · Keep live matches visible
+
+Keep the matched song card visible while raw OCR details are expanded.
+
 ## v1.0.1 · OCR details panel fix
 
 The raw OCR panel shows when recognition is pending, finds no text or fails. Detected lines show confidence and coordinates even when no song matches.
