@@ -248,10 +248,13 @@ function captureScanArea(video, frame, canvas) {
     (guide.left - videoLeft) / scale, (guide.top - videoTop) / scale, width, height,
     0, 0, canvas.width, canvas.height);
 }
-function captureFullFrame(video, canvas) {
+function captureAutoTitleBand(video, canvas) {
+  const bandHeight = Math.round(video.videoHeight * 0.2);
+  const bandTop = Math.round(video.videoHeight * 0.596);
   canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.height = bandHeight;
+  canvas.getContext("2d").drawImage(video, 0, bandTop, video.videoWidth, bandHeight, 0, 0, canvas.width, canvas.height);
+  return bandTop;
 }
 function mapVideoBoxToPreview(box, video, preview) {
   const scale = Math.max(preview.width / video.videoWidth, preview.height / video.videoHeight);
@@ -367,12 +370,12 @@ async function scanFrame() {
   const runId = ocrRunId;
   try {
     if (video.readyState >= 2) {
-      if (autoDetect) captureFullFrame(video, canvas);
-      else captureScanArea(video, frame, canvas);
+      const autoBandTop = autoDetect ? captureAutoTitleBand(video, canvas) : 0;
+      if (!autoDetect) captureScanArea(video, frame, canvas);
       const matches = await runRecognition([canvas], runId);
   if (!scanning || !modal.open) return;
   if (runId !== ocrRunId) return requestAnimationFrame(scanFrame);
-  if(matches.length){const match=matches[0];if(autoDetect){if(match.bbox){const box=mapVideoBoxToPreview(match.bbox,video,video.getBoundingClientRect());titleBox.style.left=box.left+"px";titleBox.style.top=box.top+"px";titleBox.style.width=box.width+"px";titleBox.style.height=box.height+"px";titleBox.hidden=false}if(pendingSong===match.song)pendingCount++;else{pendingSong=match.song;pendingCount=1}if(pendingCount<2){result.textContent="正在確認："+match.song.title;requestAnimationFrame(scanFrame);return}}result.textContent="符合："+match.song.title+"（"+Math.round(match.score*100)+"%）";if(match.song!==lastSong){lastSong=match.song;live.innerHTML="<button class='ocr-live-card' type='button'><img class='card-cover' alt=''><h3></h3><p></p><p></p><div class='ocr-levels'></div></button>";const card=live.querySelector("button");card.querySelector("img").src="https://dp4p6x0xfi5o9.cloudfront.net/maimai/img/cover/"+match.song.imageName;card.querySelector("h3").textContent=match.song.title;card.querySelectorAll("p")[0].textContent=match.song.artist||"Unknown artist";card.querySelectorAll("p")[1].textContent=match.song.category+" · "+match.song.version;const groups=[["Standard","std"],["DX","dx"]];const levels=card.querySelector(".ocr-levels");for(const[label,type]of groups){const charts=match.song.sheets.filter(c=>c.type===type);if(!charts.length)continue;const row=document.createElement("div");row.className="ocr-level-row "+type;const typeLabel=document.createElement("span");typeLabel.className="ocr-level-label";typeLabel.textContent=label;row.append(typeLabel);for(const chart of charts){const value=document.createElement("span");value.textContent=diffNames[chart.difficulty]+" "+exactLevel(chart).toFixed(1);row.append(value)}levels.append(row)}card.onclick=()=>openModal(match.song)}}else{pendingSong=null;pendingCount=0;titleBox.hidden=true;result.textContent=autoDetect?"正在尋找可辨識的歌曲標題…":"請將完整歌名對準框內"}}else{pendingSong=null;pendingCount=0;titleBox.hidden=true;result.textContent="相機啟動中…"} } catch (error) {
+  if(matches.length){const match=matches[0];if(autoDetect){if(match.bbox){const box=mapVideoBoxToPreview({...match.bbox,y:match.bbox.y+autoBandTop},video,video.getBoundingClientRect());titleBox.style.left=box.left+"px";titleBox.style.top=box.top+"px";titleBox.style.width=box.width+"px";titleBox.style.height=box.height+"px";titleBox.hidden=false}if(pendingSong===match.song)pendingCount++;else{pendingSong=match.song;pendingCount=1}if(pendingCount<2){result.textContent="正在確認："+match.song.title;requestAnimationFrame(scanFrame);return}}result.textContent="符合："+match.song.title+"（"+Math.round(match.score*100)+"%）";if(match.song!==lastSong){lastSong=match.song;live.innerHTML="<button class='ocr-live-card' type='button'><img class='card-cover' alt=''><h3></h3><p></p><p></p><div class='ocr-levels'></div></button>";const card=live.querySelector("button");card.querySelector("img").src="https://dp4p6x0xfi5o9.cloudfront.net/maimai/img/cover/"+match.song.imageName;card.querySelector("h3").textContent=match.song.title;card.querySelectorAll("p")[0].textContent=match.song.artist||"Unknown artist";card.querySelectorAll("p")[1].textContent=match.song.category+" · "+match.song.version;const groups=[["Standard","std"],["DX","dx"]];const levels=card.querySelector(".ocr-levels");for(const[label,type]of groups){const charts=match.song.sheets.filter(c=>c.type===type);if(!charts.length)continue;const row=document.createElement("div");row.className="ocr-level-row "+type;const typeLabel=document.createElement("span");typeLabel.className="ocr-level-label";typeLabel.textContent=label;row.append(typeLabel);for(const chart of charts){const value=document.createElement("span");value.textContent=diffNames[chart.difficulty]+" "+exactLevel(chart).toFixed(1);row.append(value)}levels.append(row)}card.onclick=()=>openModal(match.song)}}else{pendingSong=null;pendingCount=0;titleBox.hidden=true;result.textContent=autoDetect?"正在尋找可辨識的歌曲標題…":"請將完整歌名對準框內"}}else{pendingSong=null;pendingCount=0;titleBox.hidden=true;result.textContent="相機啟動中…"} } catch (error) {
     if (scanning && modal.open && runId === ocrRunId) {
       result.textContent = "辨識失敗，正在重試…";
       showOcrMessage("辨識失敗：" + error.message);
