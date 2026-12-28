@@ -6,6 +6,10 @@
 
 [maimai 測試站](https://ocr.ericishere.qzz.io/) · [CHUNITHM 測試站](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub 儲存庫](https://github.com/eric-is-here-lab/Mai-Chuni-Score-PP_OCR)
 
+## v1.0.2 · 保留即時辨識結果
+
+相機辨識的歌曲卡片維持可見，上傳圖片的候選歌曲會排在原始辨識行下方。
+
 ## v1.0.1 · 原始辨識行顯示修正
 
 展開「原始辨識行與信心度／座標」時，面板會顯示等待狀態、未偵測到文字的提示或錯誤原因。偵測到文字後，即使沒有符合的歌曲，也能查看原文、信心度與座標。

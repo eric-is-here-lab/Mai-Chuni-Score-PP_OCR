@@ -6,6 +6,12 @@
 
 Version numbering starts at **v1.0.0**. Dates follow Git author dates. Song and chart counts describe each International dataset at the time of the update.
 
+## v1.0.2 · 保留即時辨識結果 / Keep live matches visible
+
+相機辨識的原始明細移到歌曲卡片下方。圖片上傳時，原始明細留在文件流程內，候選歌曲會排在明細之後。
+
+Place live OCR diagnostics below the matched song card. Keep upload diagnostics in normal document flow so candidate songs remain visible after them.
+
 ## v1.0.1 · 原始辨識行顯示修正 / OCR details panel fix
 
 修正 maimai 與 CHUNITHM 展開「原始辨識行與信心度／座標」時出現空白面板的問題。等候辨識、未偵測到文字或發生錯誤時會顯示提示。即時掃描的明細顯示在固定結果區，上傳圖片的明細顯示在展開按鈕下方。
