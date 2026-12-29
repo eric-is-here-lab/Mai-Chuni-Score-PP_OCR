@@ -8,7 +8,7 @@ Search songs, charts and exact chart constants for **maimai International** and 
 
 ## v1.0.2 · Keep live matches visible
 
-Keep the matched song card visible while raw OCR details are expanded.
+Keep live camera matches visible and show upload candidates below the raw OCR details.
 
 ## v1.0.1 · OCR details panel fix
 

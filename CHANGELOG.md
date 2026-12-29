@@ -8,9 +8,9 @@ Version numbering starts at **v1.0.0**. Dates follow Git author dates. Song and 
 
 ## v1.0.2 · 保留即時辨識結果 / Keep live matches visible
 
-移除展開原始辨識行時隱藏即時歌曲卡片的樣式，讓歌曲卡片及辨識明細都能顯示。
+相機辨識的原始明細移到歌曲卡片下方。圖片上傳時，原始明細留在文件流程內，候選歌曲會排在明細之後。
 
-Removed the rule hiding the live song card while raw OCR diagnostics are expanded.
+Place live OCR diagnostics below the matched song card. Keep upload diagnostics in normal document flow so candidate songs remain visible after them.
 
 ## v1.0.1 · 原始辨識行顯示修正 / OCR details panel fix
 
