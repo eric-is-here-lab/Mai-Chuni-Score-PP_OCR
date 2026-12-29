@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import "./verify-refresh.mjs";
+import "./verify-auto-detect.mjs";
 
 for (const [file, needle] of [
   ["index.html", `href="chunithm.html"`],
