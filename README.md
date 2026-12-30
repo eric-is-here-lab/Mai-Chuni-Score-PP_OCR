@@ -1,10 +1,14 @@
-# Mai Chuni Score
+# StillMai Beta
 
 [繁體中文](README.md) · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
-搜尋 **maimai 國際版**與 **CHUNITHM 國際版**的歌曲、譜面及精確定數。可用相機掃描歌名，或上傳同一張截圖比較四款 OCR 引擎。
+搜尋 **maimai 國際版**與 **CHUNITHM 國際版**的歌曲、譜面及精確定數。v2 Beta 加入全畫面自動定位歌名及行動裝置即時歌曲卡片。
 
-[maimai 測試站](https://ocr.ericishere.qzz.io/) · [CHUNITHM 測試站](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub 儲存庫](https://github.com/eric-is-here-lab/Mai-Chuni-Score-PP_OCR)
+[maimai 測試站](https://ocr.ericishere.qzz.io/) · [CHUNITHM 測試站](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub 儲存庫](https://github.com/eric-is-here-lab/StillMai-Beta)
+
+## v2 Beta · 全畫面歌名自動定位
+
+新增獨立的「自動辨識」相機模式，會先定位選曲畫面中的歌名位置，再以一次 OCR 掃描辨識。結果卡片會顯示封面、歌曲資料及各難度定數。原有青色框相機掃描及圖片上傳流程照常使用。
 
 ## v1.0.2 · 保留即時辨識結果
 
@@ -28,7 +32,10 @@
 - 依譜面類型、難度與精確定數篩選
 - 顯示譜面版本、音符數、封面及詳細資料
 - 使用裝置相機連續掃描歌名
+- 使用「自動辨識」全畫面定位歌名，無需對準青色框
+- 即時顯示封面、藝術家、BPM、難度與精確定數
 - 上傳截圖並保留圖片，在不同 OCR 引擎之間重新辨識
+- 展開偵測詳情檢視定位範圍、辨識信心度及處理時間
 - 顯示 OCR 模型載入時間、推論時間、執行後端、信心度與偵測框
 - 相機畫面等比例置中裁切，填滿預覽；OCR 只讀取青色實線框內的區域
 - 不需要後端、資料庫或前端建置工具

@@ -34,7 +34,97 @@ select{height:38px;padding:0 8px}.results{display:grid;grid-template-columns:rep
 .ocr-candidate{display:flex;gap:10px;align-items:center;padding:8px;background:#ffffff10;border:0;border-radius:10px;color:#fff;font:inherit;text-align:left;cursor:pointer}.ocr-candidate img{width:48px;height:48px;border-radius:6px;object-fit:cover}.ocr-live-card{position:relative;display:block;width:100%;min-height:170px;margin-top:12px;padding:12px;border:0;border-radius:12px;color:#fff;font:inherit;text-align:left;cursor:pointer;overflow:hidden;background:#111529;isolation:isolate}.ocr-live-card img.card-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.ocr-live-card::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,7,11,.75),rgba(6,7,11,.92))}.ocr-live-card h3{margin:0 0 4px;font-size:18px}.ocr-live-card p{margin:2px 0;font-size:12px;color:#e7eaf3}.ocr-levels{margin-top:10px;display:grid;gap:6px}.ocr-level-row{display:flex;flex-wrap:wrap;gap:5px}.ocr-level-label{min-width:36px;font-size:11px;font-weight:800;color:#22d3ee}.ocr-level-row.dx .ocr-level-label{color:#f472b6}.ocr-level-row span:not(.ocr-level-label){padding:3px 6px;border-radius:6px;background:#ffffff18;font-size:11px;font-weight:700;color:#e7eaf3}.ocr-status{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:20px;font-size:13px;color:#a3a9be}.ocr-dot{width:8px;height:8px;border-radius:50%;background:#22d3ee;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.2}}
 .ocr-modal{width:min(720px,calc(100vw - 24px));height:min(637px,calc(100dvh - 24px));overflow-y:scroll}.scanner{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scanner .scan-frame{inset:40% 4%}
-.scanner:has(.auto-overlay) video{object-fit:contain}
+.ocr-modal:has(.auto-overlay){
+  --edge:clamp(12px,3.7vw,24px);
+  --top:max(14px,env(safe-area-inset-top));
+  --glass:rgba(22,18,35,.58);
+  position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;overflow:hidden;border-radius:0;background:#090c17;
+}
+html:has(.ocr-modal[open] .auto-overlay){overflow:hidden}
+.scanner:has(.auto-overlay){position:absolute;inset:0;aspect-ratio:auto;border-radius:0}
+.scanner:has(.auto-overlay)::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(#0b081830,transparent 15%,transparent 69%,#060b2555);
+}
+.scanner:has(.auto-overlay) video.fit-camera{object-fit:contain}
+.auto-controls{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);z-index:3}
+.auto-controls>summary,.auto-controls~.ocr-actions #scanClose{
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:5px 11px;
+  border:1px solid #ffffff47;background:var(--glass);color:white;cursor:pointer;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 2px 10px #0e072623;
+  font-family:inherit;font-weight:600;line-height:1.35;white-space:nowrap;
+}
+.auto-controls>summary{list-style:none;border-radius:99px;font-size:13px;font-weight:600}
+.auto-controls>summary::-webkit-details-marker{display:none}
+.auto-controls>summary::before{content:"";width:9px;height:9px;border-radius:50%;background:#ffbf59}
+.auto-controls[data-state=active]>summary::before{background:#31e678;box-shadow:0 0 7px #18e57566}
+.auto-controls[data-state=error]>summary::before{background:#ff6a83}
+.auto-controls>summary::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
+.auto-controls[open]>summary::after{transform:translateY(1px) rotate(225deg)}
+.auto-controls~.ocr-actions{margin:0}
+.auto-controls~.ocr-actions #scanClose{top:var(--top);right:max(var(--edge),env(safe-area-inset-right));border-radius:9px;font-size:13px}
+.auto-controls~.ocr-actions #scanClose::after{content:"×";font:20px/1 system-ui}
+.auto-panel,.auto-message{
+  position:absolute;top:42px;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 2 * var(--edge)));
+  padding:12px;border-radius:14px;background:#101427ee;color:#f6f7ff;border:1px solid #b1dbff47;
+  box-shadow:0 12px 32px #0005;font-size:14px;max-height:calc(100dvh - var(--top) - 70px);overflow:auto;
+}
+.auto-panel .ocr-tools{margin:0}.auto-panel .ocr-engine{flex:1;min-width:0}
+.auto-panel select{min-width:0;max-width:100%}.auto-panel .ocr-benchmark{height:auto;overflow-wrap:anywhere}
+#ocrModal .auto-panel .ocr-comparison details[open] .ocr-lines{position:static;height:auto;max-height:30dvh;margin:8px 0 0}
+.auto-panel .ocr-progress[hidden]{display:none}
+.auto-message{top:calc(var(--top) + 42px);width:max-content;max-width:calc(100% - 2 * var(--edge));text-align:center;overflow-wrap:anywhere}
+.auto-controls[open]~.auto-message{display:none}
+.auto-controls~#liveResult{
+  position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:min(520px,calc(100% - 2 * var(--edge)));height:auto;margin:0;container-type:inline-size;
+}
+.auto-card{
+  display:block;position:relative;width:100%;isolation:isolate;overflow:auto;max-height:42dvh;
+  border:1px solid transparent;border-radius:12px;padding:clamp(8px,2.7cqw,14px);
+  background:radial-gradient(ellipse at 86% 0%,#6e39665c,transparent 63%),linear-gradient(130deg,#17172ce8,#091c2bd9 57%,#261633de);
+  backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);
+  box-shadow:0 6px 24px #04041866,inset 0 0 20px #90b4ff12;scrollbar-width:thin;
+  color:#fff;text-align:left;font:inherit;cursor:pointer;
+}
+.auto-controls~#liveResult:not(:empty)::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:12px;padding:1.5px;
+  background:linear-gradient(125deg,#77fafa,#b5d3ff99 34%,#f7baff99 70%,#ebb2ff);
+  mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-composite:exclude;
+}
+.auto-card::before,.auto-card::after{content:"";position:absolute;width:15%;height:18%;pointer-events:none}
+.auto-card::before{left:4px;top:4px;border-top:1px solid #73fcfe;border-left:1px solid #73fcfe;border-radius:8px 0 0;filter:drop-shadow(0 0 3px cyan)}
+.auto-card::after{right:4px;bottom:4px;border-bottom:1px solid #e579ff;border-right:1px solid #e579ff;border-radius:0 0 8px;filter:drop-shadow(0 0 3px #f680ff)}
+.auto-song{display:flex;position:relative;align-items:center;gap:clamp(9px,3cqw,16px)}
+.auto-art{position:relative;flex:none;width:clamp(52px,16cqw,78px);aspect-ratio:1;border:1px solid #fab7ff;border-radius:7px;background:#38213e;box-shadow:0 0 8px #f78cff85}
+.auto-art img{width:100%;height:100%;border-radius:inherit;display:block;object-fit:cover}
+.auto-type{display:inline-block;font-size:10px;font-weight:750;line-height:1.5;color:#ffdcff;background:#853c90a6;border:1px solid #f988f664;padding:0 5px;border-radius:4px;white-space:nowrap}
+.auto-art .auto-type{position:absolute;right:-3px;top:-2px;font-size:8px;padding:0 3px;background:#94499e}
+.auto-copy{min-width:0;flex:1;display:grid;gap:3px}
+.auto-title,.auto-meta,.auto-caption{display:flex;align-items:center;gap:6px;min-width:0}
+.auto-title strong,.auto-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px #0d061d}
+.auto-title strong{font-size:clamp(14px,4cqw,19px);line-height:1.25}
+.auto-meta{color:#f4f3fc;font-size:clamp(11px,3cqw,14px);line-height:1.25;gap:4px}
+.auto-meta .ui-icon{width:1em;height:1em;color:#d4cbdf}
+.auto-wave{position:absolute;z-index:-1;right:1%;width:35%;height:100%;opacity:.14;display:flex;align-items:center;justify-content:space-between;mask-image:linear-gradient(90deg,transparent,#fff 40%,#fff 80%,transparent)}
+.auto-wave i{width:1.4%;background:#ebb6ff;border-radius:2px}
+.auto-caption{margin:clamp(7px,2.6cqw,12px) 0 5px;line-height:1.2;font-size:clamp(11px,3cqw,14px);font-weight:600;white-space:nowrap}
+.auto-caption small{font-size:.9em;color:#c3bdd5;font-weight:400}
+.auto-caption::after{content:"";height:10px;flex:1;background:linear-gradient(135deg,transparent 32%,#74faff 34% 50%,transparent 52%) left center/9px 9px no-repeat,linear-gradient(90deg,#56f5ff,#f48fff,transparent) 10px 20%/100% 1px no-repeat,linear-gradient(90deg,#ff80f8,transparent) 16px 75%/70% 1px no-repeat;filter:drop-shadow(0 0 2px #56eaff)}
+.auto-levels{display:flex;flex-wrap:wrap;gap:5px clamp(4px,1.5cqw,8px);align-items:center}
+.auto-levels+.auto-levels{margin-top:7px}
+.auto-chip{--tone:#d86cd8;display:inline-flex;align-items:center;gap:.35em;border-radius:5px;padding:1px .45em 1px 1px;
+  border:1px solid color-mix(in srgb,var(--tone) 70%,transparent);background:color-mix(in srgb,var(--tone) 30%,#100c20aa);
+  box-shadow:0 0 6px color-mix(in srgb,var(--tone) 33%,transparent);font-size:clamp(10px,2.85cqw,14px);line-height:1.45;white-space:nowrap}
+.auto-chip b{background:var(--tone);border-radius:3px;padding:0 .4em;font-size:.92em;text-shadow:0 1px 2px #0004}
+.auto-chip em{font-style:normal;color:#f4ebf6}.auto-chip[data-diff=basic]{--tone:#0cad74}.auto-chip[data-diff=advanced]{--tone:#ed8c19}
+.auto-chip[data-diff=expert]{--tone:#ea4052}.auto-chip[data-diff=master]{--tone:#a444d9}.auto-chip[data-diff=remaster]{--tone:#ffa9fa}
+.auto-chip[data-diff=remaster] b{color:#742c80;background:#ffd0fc;text-shadow:none}
+@media(orientation:landscape) and (max-height:540px){
+  .auto-controls~#liveResult{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;width:min(345px,47vw)}
+  .auto-card{max-height:55dvh}
+}
 .auto-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .auto-debug{display:flex;align-items:center;gap:5px;height:38px;font-size:13px;cursor:pointer}
 .auto-readout:not([hidden]){display:block;margin-top:8px;color:#dce3f3;font:12px/1.5 monospace;overflow-wrap:anywhere}
@@ -256,6 +346,46 @@ function captureScanArea(video, frame, canvas) {
     (guide.left - videoLeft) / scale, (guide.top - videoTop) / scale, width, height,
     0, 0, canvas.width, canvas.height);
 }
+function setupAutoControls(modal, video) {
+  const controls = document.createElement("details");
+  controls.className = "auto-controls";
+  controls.innerHTML = '<summary title="OCR 設定與偵測詳情">準備中</summary><div class="auto-panel"></div>';
+  const summary = controls.querySelector("summary");
+  const panel = controls.querySelector(".auto-panel");
+  const message = document.createElement("div");
+  message.className = "auto-message";
+  message.setAttribute("role", "status");
+  modal.querySelector(".ocr-actions").before(controls, message);
+  const status = modal.querySelector("#ocrResult");
+  panel.append(modal.querySelector(".ocr-tools"), modal.querySelector(".auto-readout"),
+    status.parentElement, modal.querySelector("#ocrProgress"), modal.querySelector(".ocr-comparison"));
+  modal.querySelector("#liveResult").setAttribute("aria-live", "polite");
+
+  function setState(state, description = "") {
+    const labels = { loading: "準備中", active: "自動偵測中", error: "偵測失敗" };
+    if (controls.dataset.state !== state) {
+      controls.dataset.state = state;
+      summary.textContent = labels[state];
+    }
+    message.hidden = !description;
+    if (message.textContent !== description) message.textContent = description;
+  }
+  function fitCamera() {
+    if (!video.videoWidth || !video.clientWidth) return;
+    // Keep the search window visible when the camera and viewport orientations differ.
+    const ratio = (video.clientWidth / video.clientHeight) / (video.videoWidth / video.videoHeight);
+    video.classList.toggle("fit-camera", ratio < 0.65 || ratio > 1.45);
+  }
+  video.addEventListener("resize", fitCamera);
+  const resize = new ResizeObserver(fitCamera);
+  resize.observe(video);
+  modal.addEventListener("close", () => resize.disconnect(), { once: true });
+  modal.querySelector(".scanner").addEventListener("click", () => { controls.open = false; });
+  modal.querySelector("#ocrEngineModal").addEventListener("change", () => setState("loading"));
+  setState("loading");
+  return setState;
+}
+
 function createAutoSession(modal, video, canvas) {
   const proxy = document.createElement("canvas");
   const overlay = document.createElement("canvas");
@@ -272,6 +402,7 @@ function createAutoSession(modal, video, canvas) {
   readout.className = "auto-readout";
   readout.hidden = true;
   tools.after(readout);
+  const setState = setupAutoControls(modal, video);
   const status = modal.querySelector("#ocrResult");
   const live = modal.querySelector("#liveResult");
   // Cache only the last frame's exact OCR strings. Re-rank every fresh box and confidence.
@@ -313,7 +444,31 @@ function createAutoSession(modal, video, canvas) {
         "confidence=" + (match?.confidence.toFixed(2) ?? "—"), "matchScore=" + (match?.score.toFixed(2) ?? "—"),
       ].join(" · ");
     }
-    if (match?.bbox) outline(api.toFrameBox(match.bbox, location), "#a3e635");
+    if (match?.bbox) {
+      const box = api.projectBox(api.toFrameBox(match.bbox, location), location.frame, viewport);
+      const padding = 4 * dpr;
+      const left = box.x - padding, top = box.y - padding;
+      const right = box.x + box.width + padding, bottom = box.y + box.height + padding;
+      const corner = Math.min(9 * dpr, (bottom - top) / 3, (right - left) / 3);
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 6 * dpr;
+      ctx.shadowColor = "#23e5ff";
+      ctx.strokeStyle = "#77f5ff99";
+      ctx.lineWidth = dpr;
+      ctx.strokeRect(left, top, right - left, bottom - top);
+      ctx.beginPath();
+      for (const [x, dx] of [[left, corner], [right, -corner]]) {
+        for (const [y, dy] of [[top, corner], [bottom, -corner]]) {
+          ctx.moveTo(x + dx, y);
+          ctx.lineTo(x, y);
+          ctx.lineTo(x, y + dy);
+        }
+      }
+      ctx.strokeStyle = "#69f6ff";
+      ctx.lineWidth = 2 * dpr;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
   }
 
   function reset() {
@@ -357,6 +512,7 @@ function createAutoSession(modal, video, canvas) {
     const scan = await api.recognizeAutoFrame(video, { proxy, canvas, provider, matchSong: lookup, normalizeText }, config);
     if (runId !== ocrRunId || !modal.open) return;
     previousMatches = matches;
+    setState("active");
     latest = scan;
     const { lines, inferenceMs, match } = scan;
     renderOcrDiagnostics(provider, inferenceMs, lines);
@@ -368,7 +524,7 @@ function createAutoSession(modal, video, canvas) {
     else if (!pending.confirmed) status.textContent = "正在確認：" + match.song.title;
     else return match;
   }
-  return { scan, reset };
+  return { scan, reset, setState };
 }
 function runRecognition(images, runId) {
   return queueOcr(() => recognizeCrops(images, runId));
@@ -451,6 +607,7 @@ async function scanTitle(autoDetect = false){
   } catch (error) {
     stop();
     result.textContent = "無法開啟相機：" + (error.message || cameraErrorMessage(error));
+    auto?.setState("error", result.textContent);
     showOcrMessage(result.textContent);
     return;
   }
@@ -458,6 +615,7 @@ async function scanTitle(autoDetect = false){
   if (!scanning || !modal.open) return;
   if (startupError && openingId === ocrRunId) {
     result.textContent = "引擎初始化失敗：" + startupError.message;
+    auto?.setState("error", result.textContent);
     modal.querySelector("#ocrBenchmark").textContent = result.textContent;
     showOcrMessage(result.textContent);
     modal.querySelector("#ocrEngineModal").addEventListener("change", scheduleScan, {once:true});
@@ -491,12 +649,14 @@ async function scanTitle(autoDetect = false){
       result.textContent = "符合：" + match.song.title + "（" + Math.round(match.score * 100) + "%）";
       if (match.song !== lastSong || !live.firstChild) {
         lastSong = match.song;
-        renderLiveCard(live, match.song);
+        if (auto) renderAutoCard(live, match.song);
+        else renderLiveCard(live, match.song);
       }
     } catch (error) {
       if (scanning && modal.open && runId === ocrRunId) {
         auto?.reset();
         result.textContent = "辨識失敗，正在重試…";
+        auto?.setState("error", result.textContent);
         showOcrMessage("辨識失敗：" + error.message);
       }
     } finally {
@@ -504,6 +664,64 @@ async function scanTitle(autoDetect = false){
     }
   }
   scheduleScan();
+}
+
+function renderAutoCard(live, song) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "auto-card";
+  card.innerHTML =
+    '<span class="auto-song">' +
+      '<span class="auto-art"><img alt=""></span>' +
+      '<span class="auto-copy">' +
+        '<span class="auto-title"><strong></strong></span>' +
+        '<span class="auto-meta"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18V6l12-3v12M8 10l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg><span></span></span>' +
+        '<span class="auto-meta"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h5l3-9 5 18 3-9h6"/></svg><span></span></span>' +
+      '</span><span class="auto-wave" aria-hidden="true"></span>' +
+    '</span><span class="auto-caption">全部難度定數 <small>(ALL DIFFICULTIES)</small></span>';
+  const art = card.querySelector(".auto-art");
+  const cover = art.querySelector("img");
+  cover.onerror = () => { cover.hidden = true; };
+  cover.src = "https://dp4p6x0xfi5o9.cloudfront.net/maimai/img/cover/" + song.imageName;
+  card.querySelector("strong").textContent = song.title;
+  const [artist, tempo] = card.querySelectorAll(".auto-meta span");
+  artist.textContent = song.artist?.split("[")[0] || "Unknown artist";
+  artist.title = song.artist || "";
+  tempo.textContent = "BPM " + (song.bpm ?? "—");
+  const wave = card.querySelector(".auto-wave");
+  for (const height of [9,15,24,17,11,26,38,21,32,49,66,35,78,97,68,48,33,22,12,23,30,44,55,72,49,34,52,40,26,19,30,21,13,9]) {
+    const bar = document.createElement("i");
+    bar.style.height = height + "%";
+    wave.append(bar);
+  }
+  const types = Object.keys(typeNames).filter(type => song.sheets.some(chart => chart.type === type));
+  function badge(text) {
+    const tag = document.createElement("span");
+    tag.className = "auto-type";
+    tag.textContent = text;
+    return tag;
+  }
+  const labels = types.map(type => type === "std" ? "STD" : typeNames[type]);
+  art.append(badge(labels.join("/")));
+  card.querySelector(".auto-title").append(badge(labels.join(" / ")));
+  for (const type of types) {
+    const row = document.createElement("span");
+    row.className = "auto-levels";
+    if (types.length > 1) row.append(badge(typeNames[type]));
+    for (const chart of song.sheets.filter(chart => chart.type === type)) {
+      const chip = document.createElement("span");
+      chip.className = "auto-chip";
+      chip.dataset.diff = chart.difficulty;
+      chip.innerHTML = "<b></b><strong></strong><em></em>";
+      chip.querySelector("b").textContent = diffNames[chart.difficulty] || chart.difficulty;
+      chip.querySelector("strong").textContent = chart.level;
+      chip.querySelector("em").textContent = "(" + exactLevel(chart).toFixed(1) + ")";
+      row.append(chip);
+    }
+    card.append(row);
+  }
+  card.onclick = () => openModal(song);
+  live.replaceChildren(card);
 }
 
 function renderLiveCard(live, song) {

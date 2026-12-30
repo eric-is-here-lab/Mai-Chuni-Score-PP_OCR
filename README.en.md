@@ -1,10 +1,14 @@
-# Mai Chuni Score
+# StillMai Beta
 
 [繁體中文](README.md) · [English](README.en.md) · [Changelog](CHANGELOG.md)
 
-Search songs, charts and exact chart constants for **maimai International** and **CHUNITHM International**. Scan a title with your camera or compare four OCR engines on the same screenshot.
+Search songs, charts and exact chart constants for **maimai International** and **CHUNITHM International**. v2 Beta adds full-screen title localization and a live song card designed for phone screens.
 
-[maimai test site](https://ocr.ericishere.qzz.io/) · [CHUNITHM test site](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub repository](https://github.com/eric-is-here-lab/Mai-Chuni-Score-PP_OCR)
+[maimai test site](https://ocr.ericishere.qzz.io/) · [CHUNITHM test site](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub repository](https://github.com/eric-is-here-lab/StillMai-Beta)
+
+## v2 Beta · Full-screen title localization
+
+The separate **Auto Detect** camera mode locates the title in the song-select screen and runs one OCR pass on the detected region. A live result card shows the cover, song details and chart levels. The original cyan-guide scanner and image-upload workflow remain available.
 
 ## v1.0.2 · Keep live matches visible
 
@@ -30,6 +34,9 @@ Closing the scanner stops the camera immediately. Reopen the camera or upload an
 - Show chart version and note counts
 - Search-result cards use official cover art as full-card backgrounds
 - Live-camera OCR with continuous scanning and an inline matched-song card
+- Full-screen Auto Detect with title localization and one OCR pass per frame
+- Responsive live song card with cover, artist, BPM and nominal and exact chart levels
+- Optional detection overlay with scan regions, confidence and processing timings
 - Optional screenshot upload to compare OCR engines on the same image
 - Fills the preview with a centered camera crop and scans only the area inside the cyan guide
 - Fully static deployment; no backend, database, or account required
