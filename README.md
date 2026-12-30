@@ -2,11 +2,11 @@
 
 [繁體中文](README.md) · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
-搜尋 **maimai 國際版**與 **CHUNITHM 國際版**的歌曲、譜面及精確定數。v2 Beta 加入全畫面自動定位歌名及行動裝置即時歌曲卡片。
+搜尋 **maimai 國際版**與 **CHUNITHM 國際版**的歌曲、譜面及精確定數。v2.0 Beta 加入全畫面自動定位歌名及行動裝置即時歌曲卡片。
 
 [maimai 測試站](https://ocr.ericishere.qzz.io/) · [CHUNITHM 測試站](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub 儲存庫](https://github.com/eric-is-here-lab/StillMai-Beta)
 
-## v2 Beta · 全畫面歌名自動定位
+## v2.0 Beta · 全畫面歌名自動定位
 
 新增獨立的「自動辨識」相機模式，會先定位選曲畫面中的歌名位置，再以一次 OCR 掃描辨識。結果卡片會顯示封面、歌曲資料及各難度定數。原有青色框相機掃描及圖片上傳流程照常使用。
 

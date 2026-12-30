@@ -2,11 +2,11 @@
 
 [繁體中文](README.md) · [English](README.en.md) · [Changelog](CHANGELOG.md)
 
-Search songs, charts and exact chart constants for **maimai International** and **CHUNITHM International**. v2 Beta adds full-screen title localization and a live song card designed for phone screens.
+Search songs, charts and exact chart constants for **maimai International** and **CHUNITHM International**. v2.0 Beta adds full-screen title localization and a live song card designed for phone screens.
 
 [maimai test site](https://ocr.ericishere.qzz.io/) · [CHUNITHM test site](https://ocr.ericishere.qzz.io/chunithm.html) · [GitHub repository](https://github.com/eric-is-here-lab/StillMai-Beta)
 
-## v2 Beta · Full-screen title localization
+## v2.0 Beta · Full-screen title localization
 
 The separate **Auto Detect** camera mode locates the title in the song-select screen and runs one OCR pass on the detected region. A live result card shows the cover, song details and chart levels. The original cyan-guide scanner and image-upload workflow remain available.
 

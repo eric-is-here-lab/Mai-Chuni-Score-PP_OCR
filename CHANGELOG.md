@@ -6,6 +6,12 @@
 
 Version numbering starts at **v1.0.0**. Dates follow Git author dates. Song and chart counts describe each International dataset at the time of the update.
 
+## v2.0 Beta · 全畫面歌名自動定位 / Full-screen title localization
+
+新增獨立「自動辨識」相機模式，定位選曲畫面中的歌名區域，再以一次 OCR 掃描辨識。行動版結果卡片顯示封面、歌曲資料及各難度定數，原有青色框掃描和圖片上傳流程維持可用。
+
+Added a separate Auto Detect camera mode that localizes the title area in a song-select screen before one OCR pass. The mobile result card shows cover art, song details and chart levels. The original cyan-guide scanner and image-upload flow remain available.
+
 ## v1.0.2 · 保留即時辨識結果 / Keep live matches visible
 
 相機辨識的原始明細移到歌曲卡片下方。圖片上傳時，原始明細留在文件流程內，候選歌曲會排在明細之後。
